@@ -9,6 +9,7 @@ import { identify } from '../lib/process-group.ts'
 import { join } from 'node:path'
 import { BACKGROUND_CONTEXT as context } from '@earendil-works/chord/context'
 import type { FauxProviderHandle } from '@earendil-works/pi-ai/providers/faux'
+import { loadAnthropicAuth } from './pi-anthropic-auth.ts'
 import { ModelRuntime, SettingsManager } from '@earendil-works/pi-coding-agent'
 import { AgentDoc, createRegistry, defineDoc, Harness } from '@earendil-works/pi-durable'
 import type { JsonValue } from '@earendil-works/chord/json'
@@ -138,6 +139,12 @@ export async function prepareHarness(options: HostOptions, holdWebForSwap?: Hold
   let chapter = await activeChapter(home)
   const runtime = await ModelRuntime.create({ authContext: secretsAuthContext(userHome) })
   const settings = SettingsManager.create(projectRoot)
+  await loadAnthropicAuth(
+    runtime,
+    settings.getGlobalSettings().packages ?? [],
+    projectRoot,
+    userHome,
+  )
   applyHttpProxySettings(settings.getGlobalSettings().httpProxy)
   configureHttpDispatcher(settings.getHttpIdleTimeoutMs())
   const registry = createRegistry()
