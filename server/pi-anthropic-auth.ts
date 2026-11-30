@@ -1,32 +1,20 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { basename, dirname, join, isAbsolute } from 'node:path'
-import {
-  discoverAndLoadExtensions,
-  getAgentDir,
-  type ModelRuntime,
-} from '@earendil-works/pi-coding-agent'
+import { join } from 'node:path'
+import { discoverAndLoadExtensions, type ModelRuntime } from '@earendil-works/pi-coding-agent'
 import { useProjectSetup } from '../lib/project-setup.ts'
+import { piPackage } from './pi-packages.ts'
 
 const name = '@gotgenes/pi-anthropic-auth'
 
 export async function loadAnthropicAuth(
   runtime: ModelRuntime,
-  packages: unknown[],
+  packages: readonly unknown[],
   cwd: string,
   userHome: string,
 ) {
-  const source = packages.find(
-    (p): p is string =>
-      typeof p === 'string' &&
-      (p === `npm:${name}` ||
-        p.startsWith(`npm:${name}@`) ||
-        (isAbsolute(p) &&
-          basename(dirname(p)) === '@gotgenes' &&
-          basename(p) === 'pi-anthropic-auth')),
-  )
-  if (!source) return
-  const path = isAbsolute(source) ? source : join(getAgentDir(), 'npm', 'node_modules', name)
+  const path = piPackage(packages, name)
+  if (!path) return
   const empty = await mkdtemp(join(tmpdir(), 'ultimate-pi-auth-'))
   try {
     const loaded = await discoverAndLoadExtensions([path], empty, empty)
