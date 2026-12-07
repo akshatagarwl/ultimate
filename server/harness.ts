@@ -9,6 +9,7 @@ import { identify } from '../lib/process-group.ts'
 import { join } from 'node:path'
 import { BACKGROUND_CONTEXT as context } from '@earendil-works/chord/context'
 import type { FauxProviderHandle } from '@earendil-works/pi-ai/providers/faux'
+import { loadAnthropicAuth } from './pi-anthropic-auth.ts'
 import { startPiOpenTelemetry } from './pi-opentelemetry.ts'
 import {
   DefaultPackageManager,
@@ -153,6 +154,7 @@ export async function prepareHarness(options: HostOptions, holdWebForSwap?: Hold
     agentDir: getAgentDir(),
     settingsManager: settings,
   }).listConfiguredPackages()
+  await loadAnthropicAuth(runtime, packages, projectRoot, userHome)
   const otel = await startPiOpenTelemetry(packages).catch((error: unknown) => {
     options.report?.({
       level: 'error',
