@@ -1,9 +1,8 @@
-import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import type { PackageManager } from '@earendil-works/pi-coding-agent'
 import type { HarnessOptions } from '@earendil-works/pi-durable'
+import { installedPiPackage, type PiConfiguredPackages } from './pi-installed-package.ts'
 
 export interface PiOpenTelemetry {
   readonly context: NonNullable<HarnessOptions['telemetry']>
@@ -12,17 +11,7 @@ export interface PiOpenTelemetry {
 
 type StartHostTelemetry = (service: { name: string }) => Promise<PiOpenTelemetry | undefined>
 
-type PiConfiguredPackages = ReturnType<PackageManager['listConfiguredPackages']>
-
 const NAME = 'pi-opentelemetry'
-
-const nameAt = (root: string) => {
-  try {
-    return (JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { name?: unknown }).name
-  } catch {
-    return undefined
-  }
-}
 
 const resolveOwnExport = (root: string, subpath: string) =>
   createRequire(join(root, 'package.json')).resolve(`${NAME}/${subpath}`)
@@ -30,9 +19,7 @@ const resolveOwnExport = (root: string, subpath: string) =>
 export async function startPiOpenTelemetry(
   piConfiguredPackages: PiConfiguredPackages,
 ): Promise<PiOpenTelemetry | undefined> {
-  const root = piConfiguredPackages.find(
-    (pkg) => pkg.installedPath && nameAt(pkg.installedPath) === NAME,
-  )?.installedPath
+  const root = installedPiPackage(piConfiguredPackages, NAME)
   if (!root) {
     const notInstalled = piConfiguredPackages.find(
       (pkg) =>
